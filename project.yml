@@ -36,6 +36,7 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        UIRequiresFullScreen: true
         UIBackgroundModes:
           - bluetooth-central
         NSBluetoothAlwaysUsageDescription: Connects to your OBD-II adapter to read the Jeep.
