@@ -4,7 +4,11 @@ name: Build iPhone app
 
 on:
   push:
+    branches-ignore: [build-logs]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -36,8 +40,14 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee build.log | grep -E "error:|warning: .*(deprecated|never)|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-iphoneos/JeepCompanion.app
+            build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          # Show each compiler error as an annotation on the run page.
+          grep -E "^/.*: error: " build.log | sort -u | head -40 | while IFS= read -r line; do
+            f=$(echo "$line" | cut -d: -f1 | sed "s|$GITHUB_WORKSPACE/||"); l=$(echo "$line" | cut -d: -f2)
+            echo "::error file=$f,line=$l::$(echo "$line" | cut -d: -f4- | sed 's/^ *error: //')"
+          done
+          # The app folder can exist without a program inside, so check for the program itself.
+          test -f build/Build/Products/Release-iphoneos/JeepCompanion.app/JeepCompanion
 
       - name: Package the .ipa
         run: |
@@ -58,3 +68,15 @@ jobs:
           name: build-log
           path: build.log
           if-no-files-found: ignore
+
+      - name: Publish the error list to the build-logs branch
+        if: always()
+        run: |
+          [ -f build.log ] || exit 0
+          mkdir -p /tmp/logs && cd /tmp/logs && git init -q && git checkout -q -b build-logs
+          grep -E ": (error|warning): " "$GITHUB_WORKSPACE/build.log" | sed "s|$GITHUB_WORKSPACE/||" | sort -u > errors.txt || true
+          tail -300 "$GITHUB_WORKSPACE/build.log" | sed "s|$GITHUB_WORKSPACE/||" > build-tail.log
+          echo "${GITHUB_SHA} ${{ job.status }}" > commit.txt
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Build log for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-logs
