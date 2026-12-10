@@ -1,0 +1,10 @@
+# Quick check that GitHub Actions runs at all for this account (Linux, a few seconds).
+name: Runner check
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Linux runner works"
