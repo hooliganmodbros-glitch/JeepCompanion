@@ -70,7 +70,7 @@ final class BLETransport: NSObject, ObservableObject {
     /// Standard services that are never the serial link.
     private static let ignoredServices = ["1800", "1801", "180A", "180F"]
 
-    static func looksLikeOBD(_ name: String) -> Bool {
+    nonisolated static func looksLikeOBD(_ name: String) -> Bool {
         let n = name.uppercased()
         return ["OBD", "ELM", "VLINK", "V-LINK", "VEEPEAK", "VGATE", "ICAR", "KIWI", "CARISTA", "IOS-", "BLE"]
             .contains { n.contains($0) }
