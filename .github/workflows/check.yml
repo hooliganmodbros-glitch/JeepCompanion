@@ -1,10 +1,15 @@
-# Quick check that GitHub Actions runs at all for this account (Linux, a few seconds).
+# Quick check of which GitHub-hosted runners start for this account.
 name: Runner check
 on:
   push:
   workflow_dispatch:
 jobs:
   hello:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
     steps:
-      - run: echo "Linux runner works"
+      - run: echo "${{ matrix.os }} runner works"
