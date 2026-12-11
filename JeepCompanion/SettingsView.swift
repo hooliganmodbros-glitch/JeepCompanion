@@ -2,8 +2,9 @@ import SwiftUI
 import AVFoundation
 
 struct SettingsView: View {
-    @EnvironmentObject private var vehicle: VehicleModel
-    @EnvironmentObject private var motion: MotionModel
+    // Plain references, not observed: watching live readings redrew this whole form many times a second.
+    let vehicle: VehicleModel
+    let motion: MotionModel
     @ObservedObject private var speaker = Speaker.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -36,6 +37,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.compassSource.0) private var compassSource = Prefs.compassSource.1
     @AppStorage(Prefs.autoConnect.0) private var autoConnect = Prefs.autoConnect.1
 
+    @State private var hasSavedAdapter = false
     @State private var confirmForget = false
     @State private var confirmCalibrate = false
     @State private var confirmReset = false
@@ -56,6 +58,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .onAppear { hasSavedAdapter = vehicle.link.savedAdapterID != nil }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -64,6 +67,7 @@ struct SettingsView: View {
                 Button("Forget adapter", role: .destructive) {
                     vehicle.disconnect()
                     vehicle.link.forgetSaved()
+                    hasSavedAdapter = false
                 }
             } message: {
                 Text("You'll need to choose it again from Connect.")
@@ -214,8 +218,8 @@ struct SettingsView: View {
     private var connectionSection: some View {
         Section {
             Toggle("Connect automatically", isOn: $autoConnect)
-            LabeledContent("Saved adapter", value: vehicle.link.savedAdapterID == nil ? "None" : "Remembered")
-            if vehicle.link.savedAdapterID != nil {
+            LabeledContent("Saved adapter", value: hasSavedAdapter ? "Remembered" : "None")
+            if hasSavedAdapter {
                 Button("Forget adapter", role: .destructive) { confirmForget = true }
             }
         } header: {

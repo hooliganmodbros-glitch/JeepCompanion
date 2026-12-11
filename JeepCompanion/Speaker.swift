@@ -24,7 +24,8 @@ final class Speaker: ObservableObject {
     }
 
     /// English voices on this phone, best quality first, British first.
-    static var englishVoices: [AVSpeechSynthesisVoice] {
+    /// Looked up once: asking the system for its voices is slow.
+    static let englishVoices: [AVSpeechSynthesisVoice] = {
         AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language.hasPrefix("en") }
             .sorted { a, b in
@@ -32,7 +33,7 @@ final class Speaker: ObservableObject {
                 if (a.language == "en-GB") != (b.language == "en-GB") { return a.language == "en-GB" }
                 return a.name < b.name
             }
-    }
+    }()
 
     /// Highest-quality British male voice installed, then any British voice, then the system default.
     static var preferredVoice: AVSpeechSynthesisVoice? {

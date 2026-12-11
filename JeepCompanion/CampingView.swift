@@ -41,9 +41,11 @@ struct CampingView: View {
                 } footer: {
                     Text("From the Jeep's ambient air sensor (OBD-II PID 46). It reads high after driving until air flows over it.")
                 }
+
+                CampPrepSections(isCalibrated: motion.isCalibrated)
             }
             .navigationTitle("Camping")
-            .connectionToolbar()
+            .connectionToolbar("Camping")
         }
     }
 
@@ -88,5 +90,123 @@ struct BubbleLevel: View {
                 .animation(.spring(duration: 0.3), value: y)
         }
         .frame(width: size, height: size)
+    }
+}
+
+// MARK: - Camp prep (ported from the simulator's Camp Prep screen)
+
+enum CampChecklist {
+    static let groups: [(name: String, items: [String])] = [
+        ("Core gear", ["Water", "Meals", "Beer", "Cooler", "Jacket / warm layers", "Extra fuel", "Spare batteries",
+                       "Tent", "Sleeping bag", "Sleeping pad"]),
+        ("Safety and recovery", ["First-aid kit", "Headlamp / flashlight", "Recovery strap and shackles",
+                                 "Tire repair kit and air compressor", "Fire extinguisher", "Offline maps downloaded",
+                                 "Phone and power bank charged"]),
+        ("Camp comfort", ["Camp stove and fuel", "Fire starter / lighter", "Camp chairs", "Trash bags",
+                          "Toilet paper and trowel", "Bug spray and sunscreen"]),
+    ]
+    static let all = groups.flatMap(\.items)
+    /// Fuel is worth this many checklist items toward the readiness score.
+    static let fuelPoints = 5.0
+}
+
+struct CampPrepSections: View {
+    let isCalibrated: Bool
+    @EnvironmentObject private var vehicle: VehicleModel
+    @AppStorage("campChecked") private var checkedRaw = ""
+    @AppStorage("goingCamping") private var going = false
+    @State private var confirmReset = false
+
+    private var checked: Set<String> { Set(checkedRaw.split(separator: "\n").map(String.init)) }
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $going) { Label("I'm going camping", systemImage: "tent.fill") }
+            if going && !isCalibrated {
+                Label("Calibrate on flat ground before you leave (your driveway works) so the level reads true at camp. It's on the Off-Road screen.",
+                      systemImage: "scope")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
+            readiness
+        } header: {
+            Text("Camp prep")
+        }
+
+        ForEach(CampChecklist.groups, id: \.name) { group in
+            Section(group.name) {
+                ForEach(group.items, id: \.self) { item in
+                    let on = checked.contains(item)
+                    Button { toggle(item) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(on ? Color.green : Color.secondary)
+                            Text(item).foregroundStyle(.primary)
+                        }
+                    }
+                    .sensoryFeedback(.selection, trigger: on)
+                }
+            }
+        }
+
+        Section {
+            Button("Reset checklist", systemImage: "arrow.counterclockwise", role: .destructive) { confirmReset = true }
+                .confirmationDialog("Uncheck every item?", isPresented: $confirmReset, titleVisibility: .visible) {
+                    Button("Reset checklist", role: .destructive) { checkedRaw = "" }
+                }
+        }
+    }
+
+    private var readiness: some View {
+        let fuel = vehicle.values[.fuelLevel]                 // OBD-II PID 2F, percent
+        let packed = CampChecklist.all.filter(checked.contains).count
+        let fuelScore = fuel.map { CampChecklist.fuelPoints * min(1, $0 / 100) } ?? 0
+        let total = Double(CampChecklist.all.count) + CampChecklist.fuelPoints
+        let score = (Double(packed) + fuelScore) / total
+        let fuelOK = (fuel ?? 0) >= 75
+        let color = Color(hue: score * 120 / 360, saturation: 0.72, brightness: 0.78)
+        let verdict = score >= 0.9 && fuelOK ? "Ready to roll"
+            : score > 0.7 ? "Good enough"
+            : score > 0.5 ? "Fuck it, good enough"
+            : score >= 0.3 ? "Getting started" : "Not ready"
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 16) {
+                TruckLookReader { look in
+                    JeepRearOutline(look: look, color: color)
+                        .frame(width: 96, height: 80)
+                        .shadow(color: color.opacity(0.6), radius: 6)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(Int((score * 100).rounded()))%")
+                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(color)
+                    Text(verdict).font(.headline)
+                    Text("\(packed) of \(CampChecklist.all.count) packed")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            Label {
+                if let fuel {
+                    Text(fuelOK ? "Fuel \(Int(fuel))%: at or above ¾, fuel check passed"
+                                : "Fuel \(Int(fuel))%: below ¾, top off before heading out")
+                } else {
+                    Text("Fuel not read yet. Connect to the Jeep to count it.")
+                }
+            } icon: {
+                Image(systemName: "fuelpump.fill").foregroundStyle(fuel == nil ? Color.secondary : fuelOK ? Color.green : Color.orange)
+            }
+            .font(.footnote)
+        }
+        .padding(.vertical, 4)
+        .animation(.snappy, value: score)
+    }
+
+    private func toggle(_ item: String) {
+        var s = checked
+        if s.contains(item) { s.remove(item) } else { s.insert(item) }
+        checkedRaw = s.sorted().joined(separator: "\n")
     }
 }

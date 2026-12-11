@@ -102,7 +102,7 @@ struct StatusView: View {
                 }
             }
             .navigationTitle("Status")
-            .connectionToolbar()
+            .connectionToolbar("Status")
             .refreshable { await vehicle.refreshCodes() }
             .confirmationDialog("Clear all trouble codes?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Clear codes", role: .destructive) { Task { await vehicle.clearCodes() } }

@@ -39,7 +39,7 @@ struct OffRoadView: View {
                 TrailSection()
             }
             .navigationTitle("Off-Road")
-            .connectionToolbar()
+            .connectionToolbar("Off-Road")
             .confirmationDialog("Is the Jeep parked on flat, level ground with the phone in its mount?",
                                 isPresented: $confirmCalibrate, titleVisibility: .visible) {
                 Button("Calibrate now") { motion.calibrate() }

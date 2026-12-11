@@ -63,7 +63,7 @@ struct DashboardView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Dashboard")
-            .connectionToolbar()
+            .connectionToolbar("Dashboard")
         }
     }
 }

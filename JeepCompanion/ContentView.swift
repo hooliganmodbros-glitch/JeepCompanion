@@ -36,6 +36,7 @@ struct ContentView: View {
     @State private var progress: CGFloat = 0      // 0 … 1 of the reveal
     @State private var axisIsHorizontal: Bool?
     @State private var settling = false
+    @StateObject private var chrome = ChromeState()
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Prefs.appearance.0) private var appearance = Prefs.appearance.1
@@ -72,10 +73,19 @@ struct ContentView: View {
             .clipped()
             .contentShape(Rectangle())
             .simultaneousGesture(swipe(width: width))
+            // Room to scroll the last items clear of the page bar when it shows.
+            .contentMargins(.bottom, verticalSize == .compact ? 44 : 64, for: .scrollContent)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .overlay(alignment: .bottom) {
             PageBar(selected: settlingTarget ?? page, compact: verticalSize == .compact) { go(to: $0) }
+                .opacity(chrome.visible ? 1 : 0)
+                .offset(y: chrome.visible ? 0 : 16)
+                .allowsHitTesting(chrome.visible)
         }
+        .background(TouchWatcher(chrome: chrome))
+        .environmentObject(chrome)
+        .statusBarHidden(verticalSize == .compact || !chrome.visible)
+        .persistentSystemOverlays(chrome.visible ? .automatic : .hidden)
         .background(Color(.systemGroupedBackground))
         .preferredColorScheme(colorScheme)
         .alertMonitor()
@@ -206,7 +216,7 @@ struct PageBar: View {
                 .accessibilityAddTraits(selected == p ? .isSelected : [])
             }
         }
-        .background(.bar)
+        .background(.bar, ignoresSafeAreaEdges: .bottom)
         .overlay(alignment: .top) { Divider() }
         .animation(.snappy, value: selected)
         .sensoryFeedback(.selection, trigger: selected)
@@ -215,64 +225,92 @@ struct PageBar: View {
 
 // MARK: - Shared pieces
 
-/// Connection button for every tab's navigation bar.
+/// Floating title bar for every screen: Settings on the left, the screen name, the connection on the right.
+/// It shows while you touch the screen and fades out after, so the screen is all content.
 struct ConnectionToolbar: ViewModifier {
+    let title: String
     @EnvironmentObject private var vehicle: VehicleModel
-    @EnvironmentObject private var motion: MotionModel
+    @EnvironmentObject private var chrome: ChromeState
+    @Environment(\.motionRef) private var motion
     @State private var showingConnect = false
     @State private var showingSettings = false
 
     func body(content: Content) -> some View {
         content
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showingSettings = true } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    switch vehicle.mode {
-                    case .connecting(let message):
-                        Menu {
-                            Text(message)
-                            Button("Stop waiting", systemImage: "xmark.circle", role: .destructive) {
-                                vehicle.cancelConnecting()
-                            }
-                        } label: {
-                            HStack(spacing: 6) {
-                                ProgressView().controlSize(.small)
-                                Text(message.contains("Waiting") ? "Waiting" : "Connecting").font(.subheadline)
-                            }
-                        }
-                    case .live, .demo:
-                        Menu {
-                            if vehicle.isDemo {
-                                Button("Connect to adapter", systemImage: "antenna.radiowaves.left.and.right") {
-                                    vehicle.stopDemo(); showingConnect = true
-                                }
-                            }
-                            Button("Disconnect", systemImage: "xmark.circle", role: .destructive) { vehicle.disconnect() }
-                        } label: {
-                            StatusPill()
-                        }
-                    case .disconnected:
-                        Button { showingConnect = true } label: {
-                            Label("Connect", systemImage: "antenna.radiowaves.left.and.right")
-                        }
-                    }
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .top) {
+                header
+                    .opacity(chrome.visible ? 1 : 0)
+                    .offset(y: chrome.visible ? 0 : -12)
+                    .allowsHitTesting(chrome.visible)
             }
             .sheet(isPresented: $showingConnect) {
                 ConnectSheet(link: vehicle.link).environmentObject(vehicle)
             }
             .sheet(isPresented: $showingSettings) {
-                SettingsView().environmentObject(vehicle).environmentObject(motion)
+                if let motion {
+                    SettingsView(vehicle: vehicle, motion: motion)
+                }
             }
+    }
+
+    private var header: some View {
+        ZStack {
+            Text(title).font(.headline)
+            HStack {
+                Button { showingSettings = true } label: {
+                    Image(systemName: "gearshape").font(.title3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Settings")
+                Spacer()
+                connection
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 48)
+        .frame(maxWidth: .infinity)
+        .background(.bar, ignoresSafeAreaEdges: .top)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    @ViewBuilder
+    private var connection: some View {
+        switch vehicle.mode {
+        case .connecting(let message):
+            Menu {
+                Text(message)
+                Button("Stop waiting", systemImage: "xmark.circle", role: .destructive) {
+                    vehicle.cancelConnecting()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text(message.contains("Waiting") ? "Waiting" : "Connecting").font(.subheadline)
+                }
+            }
+        case .live, .demo:
+            Menu {
+                if vehicle.isDemo {
+                    Button("Connect to adapter", systemImage: "antenna.radiowaves.left.and.right") {
+                        vehicle.stopDemo(); showingConnect = true
+                    }
+                }
+                Button("Disconnect", systemImage: "xmark.circle", role: .destructive) { vehicle.disconnect() }
+            } label: {
+                StatusPill()
+            }
+        case .disconnected:
+            Button { showingConnect = true } label: {
+                Label("Connect", systemImage: "antenna.radiowaves.left.and.right")
+            }
+        }
     }
 }
 
 extension View {
-    func connectionToolbar() -> some View { modifier(ConnectionToolbar()) }
+    func connectionToolbar(_ title: String) -> some View { modifier(ConnectionToolbar(title: title)) }
 }
 
 struct StatusPill: View {

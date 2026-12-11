@@ -13,6 +13,7 @@ struct JeepCompanionApp: App {
                 .environmentObject(vehicle)
                 .environmentObject(motion)
                 .environmentObject(gps)
+                .environment(\.motionRef, motion)
                 .onAppear { motion.start(); gps.start() }
         }
         .onChange(of: scenePhase) { _, phase in

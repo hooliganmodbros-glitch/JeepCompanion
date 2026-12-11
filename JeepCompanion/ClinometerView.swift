@@ -53,7 +53,7 @@ struct ClinometerView: View {
             .navigationTitle("Clinometer")
             .toolbarBackground(Retro.panel, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
-            .connectionToolbar()
+            .connectionToolbar("Clinometer")
         }
     }
 
