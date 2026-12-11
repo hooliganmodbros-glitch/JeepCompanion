@@ -37,6 +37,7 @@ struct ContentView: View {
     @State private var axisIsHorizontal: Bool?
     @State private var settling = false
     @StateObject private var chrome = ChromeState()
+    @StateObject private var briefing = StartupBriefing()
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Prefs.appearance.0) private var appearance = Prefs.appearance.1
@@ -82,6 +83,15 @@ struct ContentView: View {
                 .offset(y: chrome.visible ? 0 : 16)
                 .allowsHitTesting(chrome.visible)
         }
+        .overlay(alignment: .bottom) {
+            if briefing.asking {
+                CampingQuestionCard(briefing: briefing) { go(to: .camping) }
+                    .padding(.bottom, verticalSize == .compact ? 40 : 60)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: briefing.asking)
+        .background(BriefingWatcher(briefing: briefing))
         .background(TouchWatcher(chrome: chrome))
         .environmentObject(chrome)
         .statusBarHidden(verticalSize == .compact || !chrome.visible)

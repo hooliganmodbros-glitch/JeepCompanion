@@ -25,6 +25,9 @@ enum Prefs {
 
     // Voice
     static let voiceRate = ("voiceRate", 0.92)           // multiple of the normal speaking rate
+    static let voiceVolume = ("voiceVolume", 1.0)        // 0…1 of the phone's media volume
+    static let pauseMusic = ("pauseMusicWhileSpeaking", true)
+    static let startupBriefing = ("startupBriefing", true)
 
     // Connection and compass
     static let autoConnect = ("autoConnect", true)

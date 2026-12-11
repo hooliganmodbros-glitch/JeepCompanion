@@ -8,7 +8,7 @@ import UIKit.UIGestureRecognizerSubclass
 final class ChromeState: ObservableObject {
     @Published private(set) var visible = true
     private var hideTask: Task<Void, Never>?
-    private let hideAfter: Duration = .seconds(3)
+    private let hideAfter: Duration = .seconds(1.5)
 
     func touchDown() {
         hideTask?.cancel()

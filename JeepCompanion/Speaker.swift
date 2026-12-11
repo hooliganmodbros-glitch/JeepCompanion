@@ -49,14 +49,20 @@ final class Speaker: ObservableObject {
 
     func speak(_ text: String) {
         let session = AVAudioSession.sharedInstance()
-        // Plays through the truck speakers over Bluetooth or CarPlay, ducking music while it talks.
-        try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        // Plays through the truck speakers over Bluetooth or CarPlay. By default music pauses while it
+        // talks and resumes after; the other choice lowers the music instead.
+        if Prefs.bool(Prefs.pauseMusic) {
+            try? session.setCategory(.playback, mode: .spokenAudio, options: [])
+        } else {
+            try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        }
         try? session.setActive(true)
 
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = currentVoice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(Prefs.double(Prefs.voiceRate))   // a little slower, less robotic
         utterance.pitchMultiplier = 0.95
+        utterance.volume = Float(Prefs.double(Prefs.voiceVolume))
         utterance.postUtteranceDelay = 0.2
         synth.speak(utterance)
     }
@@ -80,14 +86,16 @@ private final class SpeechWatcher: NSObject, AVSpeechSynthesizerDelegate {
         Task { @MainActor in onChange?(true) }
     }
 
-    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { done(s) }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { done(s) }
+
+    /// When nothing else is queued, hand the audio back so paused music resumes.
+    private func done(_ s: AVSpeechSynthesizer) {
+        let stillTalking = s.isSpeaking
         Task { @MainActor in
+            guard !stillTalking else { return }
             onChange?(false)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
-    }
-
-    func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in onChange?(false) }
     }
 }

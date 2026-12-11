@@ -34,6 +34,9 @@ struct SettingsView: View {
 
     // Voice, compass, connection
     @AppStorage(Prefs.voiceRate.0) private var voiceRate = Prefs.voiceRate.1
+    @AppStorage(Prefs.voiceVolume.0) private var voiceVolume = Prefs.voiceVolume.1
+    @AppStorage(Prefs.pauseMusic.0) private var pauseMusic = Prefs.pauseMusic.1
+    @AppStorage(Prefs.startupBriefing.0) private var startupBriefing = Prefs.startupBriefing.1
     @AppStorage(Prefs.compassSource.0) private var compassSource = Prefs.compassSource.1
     @AppStorage(Prefs.autoConnect.0) private var autoConnect = Prefs.autoConnect.1
 
@@ -190,6 +193,7 @@ struct SettingsView: View {
 
     private var voiceSection: some View {
         Section {
+            Toggle("Start-up briefing", isOn: $startupBriefing)
             Picker("Voice", selection: Binding(
                 get: { speaker.voiceID ?? "" },
                 set: { speaker.voiceID = $0.isEmpty ? nil : $0 }
@@ -204,6 +208,18 @@ struct SettingsView: View {
                 LabeledContent("Speaking speed", value: voiceRate < 0.85 ? "Slow" : voiceRate > 1.0 ? "Fast" : "Normal")
                 Slider(value: $voiceRate, in: 0.7...1.15, step: 0.05)
             }
+            VStack(alignment: .leading) {
+                LabeledContent("Voice volume", value: "\(Int((voiceVolume * 100).rounded()))%")
+                HStack {
+                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                    Slider(value: $voiceVolume, in: 0.2...1, step: 0.05)
+                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                }
+            }
+            Picker("Music while speaking", selection: $pauseMusic) {
+                Text("Pause").tag(true)
+                Text("Lower").tag(false)
+            }
             Button(speaker.isSpeaking ? "Stop" : "Play a sample briefing",
                    systemImage: speaker.isSpeaking ? "stop.fill" : "play.fill") {
                 if speaker.isSpeaking { speaker.stop() } else { speaker.speak(sampleBriefing) }
@@ -211,7 +227,7 @@ struct SettingsView: View {
         } header: {
             Text("Voice")
         } footer: {
-            Text("Apple keeps the Siri voice for its own apps, so no other app can use it. To get close: Settings › Accessibility › Spoken Content › Voices › English, download a Premium or Enhanced voice in your Siri accent, then pick it here.")
+            Text("The briefing plays when the Jeep comes on (not after a restart within a minute) and asks if you're heading out camping. 100% volume is as loud as the phone's own volume allows. Apple keeps the Siri voice for its own apps, so no other app can use it. To get close: Settings › Accessibility › Spoken Content › Voices › English, download a Premium or Enhanced voice in your Siri accent, then pick it here.")
         }
     }
 
@@ -240,7 +256,8 @@ struct SettingsView: View {
     private func resetAll() {
         let keys = [Prefs.appearance.0, Prefs.keepAwake.0, Prefs.startPage.0, Prefs.rollCaution.0, Prefs.rollDanger.0,
                     Prefs.pitchCaution.0, Prefs.pitchDanger.0, Prefs.coolantWarn.0, Prefs.lowFuel.0, Prefs.speakWarnings.0,
-                    Prefs.vibrateWarnings.0, Prefs.tankGallons.0, Prefs.mpg.0, Prefs.voiceRate.0, Prefs.compassSource.0,
+                    Prefs.vibrateWarnings.0, Prefs.tankGallons.0, Prefs.mpg.0, Prefs.voiceRate.0, Prefs.voiceVolume.0,
+                    Prefs.pauseMusic.0, Prefs.startupBriefing.0, Prefs.compassSource.0,
                     Prefs.autoConnect.0, "truckTireInches", "truckLiftInches", "truckWheel", "voiceID"]
         keys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
         speaker.voiceID = nil
