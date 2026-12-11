@@ -32,7 +32,6 @@ struct OffRoadView: View {
 
                 Section("Temperatures") {
                     TempRow(pid: .coolant, warnAbove: Prefs.double(Prefs.coolantWarn))
-                    TempRow(pid: .oilTemp, warnAbove: 260)
                     TempRow(pid: .intake, warnAbove: 150)
                 }
 
@@ -105,6 +104,23 @@ struct TempRow: View {
     }
 }
 
+private struct TotalTile: View {
+    let value: String
+    let unit: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value).font(.system(.title2, design: .rounded).weight(.semibold)).monospacedDigit()
+                if !unit.isEmpty { Text(unit).font(.caption).foregroundStyle(.secondary) }
+            }
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct TrailSection: View {
     @EnvironmentObject private var vehicle: VehicleModel
     @State private var confirmEnd = false
@@ -120,17 +136,40 @@ struct TrailSection: View {
             } else {
                 Button("Start a trail", systemImage: "flag.fill") { vehicle.startTrail() }
             }
-            ForEach(vehicle.trailHistory.prefix(5)) { t in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t.start.formatted(date: .abbreviated, time: .shortened))
-                    Text("\(t.miles.formatted(.number.precision(.fractionLength(1)))) mi · \(Duration.seconds(t.engineSeconds).formatted(.time(pattern: .hourMinute))) engine · \(t.stalls) stall\(t.stalls == 1 ? "" : "s")")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
         } header: {
             Text("Trail tracker")
         } footer: {
-            Text("Miles come from the speed reading. A stall is counted when the engine stops while you're stopped on the trail.")
+            Text("Miles come from the speed reading. Trail time runs from Start to End, through stalls and restarts.")
+        }
+
+        Section {
+            let totals = vehicle.offRoadTotals
+            HStack(spacing: 0) {
+                TotalTile(value: totals.miles.formatted(.number.precision(.fractionLength(1))), unit: "mi", label: "Miles")
+                Divider()
+                TotalTile(value: (totals.seconds / 3600).formatted(.number.precision(.fractionLength(1))), unit: "h", label: "Hours")
+                Divider()
+                TotalTile(value: "\(totals.trails)", unit: "", label: "Trails")
+            }
+            .padding(.vertical, 4)
+            if vehicle.trailHistory.isEmpty {
+                Text("Finished trails show here.").foregroundStyle(.secondary)
+            }
+            ForEach(vehicle.trailHistory.prefix(5)) { t in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(t.start.formatted(.dateTime.month(.abbreviated).day()))
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 64, alignment: .leading)
+                    Text("\(t.miles.formatted(.number.precision(.fractionLength(1)))) mi · \(Duration.seconds(t.duration).formatted(.time(pattern: .hourMinute)))")
+                        .monospacedDigit()
+                    Spacer()
+                    Text("\(t.stalls) stall\(t.stalls == 1 ? "" : "s")").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("Lifetime off-road")
+        } footer: {
+            Text("Totals include every trail you've finished, plus the one you're on. The list shows your last 5.")
         }
         .confirmationDialog("End this trail?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End trail", role: .destructive) { vehicle.endTrail() }

@@ -18,7 +18,6 @@ enum PID: UInt8, CaseIterable, Identifiable {
     case distanceSinceClear = 0x31
     case moduleVoltage = 0x42
     case ambient = 0x46
-    case oilTemp = 0x5C
     case fuelRate = 0x5E
 
     var id: UInt8 { rawValue }
@@ -26,7 +25,7 @@ enum PID: UInt8, CaseIterable, Identifiable {
     /// Read every cycle.
     static let fast: [PID] = [.rpm, .speed, .throttle, .load, .maf]
     /// Read every few cycles.
-    static let slow: [PID] = [.coolant, .intake, .oilTemp, .fuelLevel, .ambient, .moduleVoltage,
+    static let slow: [PID] = [.coolant, .intake, .fuelLevel, .ambient, .moduleVoltage,
                               .stft1, .ltft1, .stft2, .ltft2, .fuelRate, .distanceSinceClear, .monitorStatus]
 
     var title: String {
@@ -47,14 +46,13 @@ enum PID: UInt8, CaseIterable, Identifiable {
         case .distanceSinceClear: return "Miles since codes cleared"
         case .moduleVoltage: return "System voltage"
         case .ambient: return "Outside temp"
-        case .oilTemp: return "Oil temp"
         case .fuelRate: return "Fuel rate"
         }
     }
 
     var unit: String {
         switch self {
-        case .coolant, .intake, .ambient, .oilTemp: return "°F"
+        case .coolant, .intake, .ambient: return "°F"
         case .load, .throttle, .fuelLevel, .stft1, .ltft1, .stft2, .ltft2: return "%"
         case .rpm: return "rpm"
         case .speed: return "mph"
@@ -70,7 +68,6 @@ enum PID: UInt8, CaseIterable, Identifiable {
         switch self {
         case .coolant: return "thermometer.medium"
         case .intake: return "wind"
-        case .oilTemp: return "drop.fill"
         case .ambient: return "sun.max.fill"
         case .rpm: return "gauge.with.dots.needle.67percent"
         case .speed: return "speedometer"
@@ -106,7 +103,7 @@ enum PID: UInt8, CaseIterable, Identifiable {
         switch self {
         case .monitorStatus: return nil
         case .load, .throttle, .fuelLevel: return a * 100 / 255
-        case .coolant, .intake, .ambient, .oilTemp: return fahrenheit(a - 40)
+        case .coolant, .intake, .ambient: return fahrenheit(a - 40)
         case .stft1, .ltft1, .stft2, .ltft2: return (a - 128) * 100 / 128
         case .rpm: guard let b else { return nil }; return (a * 256 + b) / 4
         case .speed: return a * 0.621371

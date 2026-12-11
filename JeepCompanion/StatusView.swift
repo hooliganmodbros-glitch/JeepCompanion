@@ -82,6 +82,8 @@ struct StatusView: View {
                     }
                 }
 
+                ServiceSection()
+
                 Section("Vehicle") {
                     LabeledContent("VIN", value: vehicle.vin ?? "—")
                         .textSelection(.enabled)
@@ -94,7 +96,6 @@ struct StatusView: View {
                     LabeledContent("Tire pressure", value: "Not available")
                     LabeledContent("Transfer case 4H/4L", value: "Not available")
                     LabeledContent("Oil pressure", value: "Not available")
-                    LabeledContent("Odometer", value: "Not available")
                 } header: {
                     Text("Not readable over OBD-II")
                 } footer: {

@@ -18,6 +18,25 @@ final class VehicleModel: ObservableObject {
         var miles: Double = 0
         var engineSeconds: Double = 0
         var stalls: Int = 0
+
+        /// Trail time: start to end (or now), through stalls and restarts.
+        var duration: TimeInterval { (end ?? Date()).timeIntervalSince(start) }
+    }
+
+    // MARK: Odometer (entered once, then kept up from the speed reading; the Jeep doesn't share it)
+
+    @Published private(set) var odometer: Double? = UserDefaults.standard.object(forKey: "odometerMiles") as? Double
+    private var odometerSavedAt = Date.distantPast
+
+    func setOdometer(_ miles: Double) {
+        odometer = miles
+        UserDefaults.standard.set(miles, forKey: "odometerMiles")
+    }
+
+    /// Every finished trail plus the one in progress.
+    var offRoadTotals: (miles: Double, seconds: TimeInterval, trails: Int) {
+        let all = trailHistory + (activeTrail.map { [$0] } ?? [])
+        return (all.reduce(0) { $0 + $1.miles }, all.reduce(0) { $0 + $1.duration }, trailHistory.count)
     }
 
     // Placeholders until real figures replace them (see handoff "Known caveats").
@@ -257,6 +276,13 @@ final class VehicleModel: ObservableObject {
         let dt = min(rawDT, 5)
         let miles = (values[.speed] ?? 0) * dt / 3600
         tripMiles += miles
+        if mode == .live, miles > 0, let odo = odometer {
+            odometer = odo + miles
+            if Date().timeIntervalSince(odometerSavedAt) > 15 {
+                UserDefaults.standard.set(odometer, forKey: "odometerMiles")
+                odometerSavedAt = Date()
+            }
+        }
         let running = engineRunning
         if running { engineSeconds += dt }
 
@@ -366,7 +392,6 @@ final class VehicleModel: ObservableObject {
                 self.values[.maf] = 4 + cruise * 18
                 self.values[.coolant] = 205 + sin(t / 30) * 6
                 self.values[.intake] = 88
-                self.values[.oilTemp] = 214
                 self.values[.fuelLevel] = 62
                 self.values[.ambient] = 58
                 self.values[.moduleVoltage] = 14.1

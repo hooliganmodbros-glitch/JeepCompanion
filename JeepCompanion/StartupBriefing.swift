@@ -100,7 +100,7 @@ final class StartupBriefing: ObservableObject {
         if let f = vehicle.values[.fuelLevel] ?? vehicle.lastFuel?.percent {
             s += f < 75 ? "Fuel is at \(Int(f)) percent, so top off before you head out. " : "Fuel is at \(Int(f)) percent. "
         }
-        let checked = Set((UserDefaults.standard.string(forKey: "campChecked") ?? "").split(separator: "\n").map(String.init))
+        let checked = CampChecklist.checked(UserDefaults.standard.string(forKey: "campChecked") ?? "")
         let left = CampChecklist.all.filter { !checked.contains($0) }.map { $0.replacingOccurrences(of: " / ", with: " or ") }
         if left.isEmpty {
             s += "Everything on your checklist is packed."

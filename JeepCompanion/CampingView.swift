@@ -106,6 +106,31 @@ enum CampChecklist {
                           "Toilet paper and trowel", "Bug spray and sunscreen"]),
     ]
     static let all = groups.flatMap(\.items)
+    /// A checked item stays checked this long after you tick it, then clears for the next trip.
+    static let keepFor: TimeInterval = 24 * 3600
+
+    /// Stored as one "item<TAB>time ticked" line per checked item.
+    static func parse(_ raw: String) -> [String: Date] {
+        var out: [String: Date] = [:]
+        for line in raw.split(separator: "\n") {
+            let parts = line.split(separator: "\t", maxSplits: 1)
+            let name = String(parts[0])
+            let at = parts.count > 1 ? Double(parts[1]).map(Date.init(timeIntervalSince1970:)) ?? Date() : Date()
+            out[name] = at
+        }
+        return out
+    }
+
+    static func encode(_ items: [String: Date]) -> String {
+        items.sorted { $0.key < $1.key }
+            .map { "\($0.key)\t\(Int($0.value.timeIntervalSince1970))" }
+            .joined(separator: "\n")
+    }
+
+    /// Items ticked within the last 24 hours.
+    static func checked(_ raw: String, now: Date = Date()) -> Set<String> {
+        Set(parse(raw).filter { now.timeIntervalSince($0.value) < keepFor }.keys)
+    }
     /// Fuel is worth this many checklist items toward the readiness score.
     static let fuelPoints = 5.0
 }
@@ -117,7 +142,7 @@ struct CampPrepSections: View {
     @AppStorage("goingCamping") private var going = false
     @State private var confirmReset = false
 
-    private var checked: Set<String> { Set(checkedRaw.split(separator: "\n").map(String.init)) }
+    private var checked: Set<String> { CampChecklist.checked(checkedRaw) }
 
     var body: some View {
         Section {
@@ -134,7 +159,7 @@ struct CampPrepSections: View {
         }
 
         ForEach(CampChecklist.groups, id: \.name) { group in
-            Section(group.name) {
+            Section {
                 ForEach(group.items, id: \.self) { item in
                     let on = checked.contains(item)
                     Button { toggle(item) } label: {
@@ -146,6 +171,12 @@ struct CampPrepSections: View {
                         }
                     }
                     .sensoryFeedback(.selection, trigger: on)
+                }
+            } header: {
+                Text(group.name)
+            } footer: {
+                if group.name == CampChecklist.groups.last?.name {
+                    Text("Ticked items stay ticked for 24 hours, then clear for the next trip.")
                 }
             }
         }
@@ -214,8 +245,9 @@ struct CampPrepSections: View {
     }
 
     private func toggle(_ item: String) {
-        var s = checked
-        if s.contains(item) { s.remove(item) } else { s.insert(item) }
-        checkedRaw = s.sorted().joined(separator: "\n")
+        let now = Date()
+        var items = CampChecklist.parse(checkedRaw).filter { now.timeIntervalSince($0.value) < CampChecklist.keepFor }
+        if items[item] != nil { items[item] = nil } else { items[item] = now }
+        checkedRaw = CampChecklist.encode(items)
     }
 }

@@ -15,38 +15,38 @@ struct ClinometerView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            GeometryReader { geo in
                 TruckLookReader { look in
-                    VStack(spacing: 16) {
-                        RetroHousing {
-                            if verticalSize == .compact {
-                                HStack(spacing: 6) {
+                    // Housing padding 16, outer padding 12, number scale 30, spacing 8.
+                    let dial = max(80, (geo.size.width - 24 - 32 - 30 - 8) / 2)
+                    RetroHousing {
+                        Group {
+                        if verticalSize == .compact {
+                            HStack(spacing: 6) {
+                                RetroClinoDial(kind: .pitch, angle: motion.pitch, look: look)
+                                RetroNumberScale()
+                                RetroCompassBall(heading: heading, live: headingIsLive)
+                                    .frame(maxWidth: geo.size.height * 0.85)
+                                RetroNumberScale()
+                                RetroClinoDial(kind: .roll, angle: motion.roll, look: look)
+                            }
+                        } else {
+                            VStack(spacing: 14) {
+                                RetroCompassBall(heading: heading, live: headingIsLive)
+                                    .frame(maxHeight: .infinity)
+                                HStack(spacing: 4) {
                                     RetroClinoDial(kind: .pitch, angle: motion.pitch, look: look)
-                                    RetroNumberScale()
-                                    RetroCompassBall(heading: heading, live: headingIsLive).frame(maxWidth: 200)
                                     RetroNumberScale()
                                     RetroClinoDial(kind: .roll, angle: motion.roll, look: look)
                                 }
-                                .frame(maxHeight: 230)
-                            } else {
-                                VStack(spacing: 14) {
-                                    RetroCompassBall(heading: heading, live: headingIsLive).frame(maxWidth: 230)
-                                    HStack(spacing: 4) {
-                                        RetroClinoDial(kind: .pitch, angle: motion.pitch, look: look)
-                                        RetroNumberScale()
-                                        RetroClinoDial(kind: .roll, angle: motion.roll, look: look)
-                                    }
-                                }
+                                .frame(height: dial)
                             }
                         }
-                        Text(footnote)
-                            .font(.footnote)
-                            .foregroundStyle(Retro.white.opacity(0.6))
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity)
+                    .padding(verticalSize == .compact ? 8 : 12)
+                    .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
             .background(Retro.panel.ignoresSafeArea())
@@ -55,18 +55,6 @@ struct ClinometerView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .connectionToolbar("Clinometer")
         }
-    }
-
-    private var footnote: String {
-        var text = motion.isCalibrated
-            ? "Pitch and roll from the phone's motion sensor."
-            : "Calibrate on flat ground from the Off-Road screen for accurate pitch and roll."
-        if compassSource == "gps" {
-            text += headingIsLive ? " Heading from GPS." : " Heading from GPS: shows the last direction you drove until you're moving."
-        } else {
-            text += " Magnetic heading. Unreliable on a MagSafe mount."
-        }
-        return text
     }
 }
 

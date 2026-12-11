@@ -40,7 +40,7 @@ struct DashboardView: View {
                         ReadingTile(pid: .rpm, range: 0...6500, warnAbove: 6000)
                         ReadingTile(pid: .speed, range: 0...100)
                         ReadingTile(pid: .coolant, range: 100...260, warnAbove: coolantWarn)
-                        ReadingTile(pid: .oilTemp, range: 100...300, warnAbove: 260)
+                        ReadingTile(pid: .ambient, range: -20...120)
                         ReadingTile(pid: .throttle, range: 0...100)
                         ReadingTile(pid: .load, range: 0...100)
                         ReadingTile(pid: .maf, range: 0...150)
