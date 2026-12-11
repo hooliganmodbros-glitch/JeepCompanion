@@ -50,9 +50,9 @@ enum DTCInfo {
         "P0700": "Transmission control fault reported.",
     ]
 
-    /// Codes the engine computer sets for oil pressure or oil temperature problems. The Jeep doesn't
-    /// share live oil pressure or temperature over standard OBD-II, but it does report these.
-    static let oilCodes: Set<String> = ["P0196", "P0197", "P0198", "P0520", "P0521", "P0522", "P0523", "P0524", "P1239", "P1D83"]
+    /// Codes the engine computer sets for oil pressure problems. The Jeep doesn't share live oil
+    /// pressure over standard OBD-II, but it does report these.
+    static let oilCodes: Set<String> = ["P0520", "P0521", "P0522", "P0523", "P0524"]
 
     static func describe(_ code: String) -> String {
         if let text = known[code] { return text }

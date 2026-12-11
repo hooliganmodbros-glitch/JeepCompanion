@@ -33,7 +33,7 @@ struct StatusView: View {
                         HStack(spacing: 10) {
                             WarningLamp(light: WarningLight(
                                 id: "oil", symbol: "oilcan.fill", color: .red, lit: oilLit, title: "Oil",
-                                detail: "Lights up for oil pressure or oil temperature trouble codes. The Jeep doesn't share live oil pressure or temperature over OBD-II."),
+                                detail: "Lights up for oil pressure trouble codes. The Jeep doesn't share live oil pressure over OBD-II."),
                                 size: 16)
                                 .frame(width: 34, height: 34)
                                 .background(Color.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 8, style: .continuous))

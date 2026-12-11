@@ -36,7 +36,7 @@ struct WarningLightsCard: View {
             WarningLight(id: "oil", symbol: "oilcan.fill", color: .red, lit: !oil.isEmpty,
                          title: "Oil",
                          detail: oil.isEmpty
-                            ? "Off. No oil pressure or oil temperature codes. The Jeep doesn't share live oil pressure or temperature over OBD-II, so this light watches its oil warning codes."
+                            ? "Off. No oil pressure codes. The Jeep doesn't share live oil pressure over OBD-II, so this light watches its oil pressure warning codes."
                             : oil.map { "\($0): \(DTCInfo.describe($0))" }.joined(separator: "\n")),
             WarningLight(id: "battery", symbol: "minus.plus.batteryblock.fill", color: .red, lit: voltsBad,
                          title: "Charging",
