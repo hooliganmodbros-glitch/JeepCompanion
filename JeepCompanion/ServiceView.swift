@@ -145,17 +145,7 @@ struct ServiceSection: View {
                         .overlay(Capsule().stroke(Color.secondary.opacity(0.4)))
                 }
                 Text(s.item.note).font(.caption).foregroundStyle(.secondary)
-                Group {
-                    if s.overdue {
-                        Text("Overdue by \(miles(-s.remaining)) mi").foregroundStyle(.red).bold()
-                    } else if s.remaining <= 500 {
-                        Text("Due in \(miles(s.remaining)) mi").foregroundStyle(.orange).bold()
-                    } else {
-                        Text("In \(miles(s.remaining)) mi")
-                    }
-                }
-                .font(.caption)
-                + Text(" · due at \(miles(s.dueAt)) mi\(s.assumed ? " · assumed up to date" : "")").font(.caption).foregroundStyle(.secondary)
+                statusText(s)
             }
             Spacer(minLength: 4)
             Button("Done") { log.markDone(s.item.id, at: odometer) }
@@ -163,6 +153,20 @@ struct ServiceSection: View {
                 .controlSize(.small)
         }
         .padding(.vertical, 2)
+    }
+
+    /// "Overdue by … · due at …" as one line of text.
+    private func statusText(_ s: ServiceStatus) -> Text {
+        let when: Text
+        if s.overdue {
+            when = Text("Overdue by \(miles(-s.remaining)) mi").foregroundColor(.red).bold()
+        } else if s.remaining <= 500 {
+            when = Text("Due in \(miles(s.remaining)) mi").foregroundColor(.orange).bold()
+        } else {
+            when = Text("In \(miles(s.remaining)) mi")
+        }
+        let rest = Text(" · due at \(miles(s.dueAt)) mi\(s.assumed ? " · assumed up to date" : "")").foregroundColor(.secondary)
+        return (when + rest).font(.caption)
     }
 
     private func miles(_ v: Double) -> String { Int(v.rounded()).formatted() }

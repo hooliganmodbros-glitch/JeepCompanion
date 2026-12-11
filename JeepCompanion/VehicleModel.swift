@@ -111,7 +111,7 @@ final class VehicleModel: ObservableObject {
     /// The last fuel level read from the Jeep itself (never demo data), and when.
     @Published private(set) var lastFuel: (percent: Double, at: Date)? = VehicleModel.loadLastFuel()
 
-    private static func loadLastFuel() -> (percent: Double, at: Date)? {
+    nonisolated private static func loadLastFuel() -> (percent: Double, at: Date)? {
         let d = UserDefaults.standard
         guard let at = d.object(forKey: "lastFuelAt") as? Date, d.object(forKey: "lastFuelPercent") != nil else { return nil }
         return (d.double(forKey: "lastFuelPercent"), at)
