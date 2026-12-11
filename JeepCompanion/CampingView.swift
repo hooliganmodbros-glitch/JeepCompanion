@@ -159,7 +159,10 @@ struct CampPrepSections: View {
     }
 
     private var readiness: some View {
-        let fuel = vehicle.values[.fuelLevel]                 // OBD-II PID 2F, percent
+        // Live reading when connected; otherwise the last one read from the Jeep, so the list works at home.
+        let live = vehicle.isConnected ? vehicle.values[.fuelLevel] : nil
+        let saved = live == nil ? vehicle.lastFuel : nil
+        let fuel = live ?? saved?.percent                       // OBD-II PID 2F, percent
         let packed = CampChecklist.all.filter(checked.contains).count
         let fuelScore = fuel.map { CampChecklist.fuelPoints * min(1, $0 / 100) } ?? 0
         let total = Double(CampChecklist.all.count) + CampChecklist.fuelPoints
@@ -190,10 +193,16 @@ struct CampPrepSections: View {
             }
             Label {
                 if let fuel {
-                    Text(fuelOK ? "Fuel \(Int(fuel))%: at or above ¾, fuel check passed"
-                                : "Fuel \(Int(fuel))%: below ¾, top off before heading out")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(fuelOK ? "Fuel \(Int(fuel))%: at or above ¾, fuel check passed"
+                                    : "Fuel \(Int(fuel))%: below ¾, top off before heading out")
+                        if let saved {
+                            Text("Last read from the Jeep \(saved.at.formatted(.relative(presentation: .named))). Updates when you start it.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 } else {
-                    Text("Fuel not read yet. Connect to the Jeep to count it.")
+                    Text("Fuel not read yet. Connect to the Jeep once to count it.")
                 }
             } icon: {
                 Image(systemName: "fuelpump.fill").foregroundStyle(fuel == nil ? Color.secondary : fuelOK ? Color.green : Color.orange)

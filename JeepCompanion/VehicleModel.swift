@@ -86,6 +86,27 @@ final class VehicleModel: ObservableObject {
     }
 
     var fuelGallons: Double? { values[.fuelLevel].map { $0 / 100 * Self.tankGallons } }
+
+    // MARK: Last fuel reading (so camp prep works away from the Jeep)
+
+    /// The last fuel level read from the Jeep itself (never demo data), and when.
+    @Published private(set) var lastFuel: (percent: Double, at: Date)? = VehicleModel.loadLastFuel()
+
+    private static func loadLastFuel() -> (percent: Double, at: Date)? {
+        let d = UserDefaults.standard
+        guard let at = d.object(forKey: "lastFuelAt") as? Date, d.object(forKey: "lastFuelPercent") != nil else { return nil }
+        return (d.double(forKey: "lastFuelPercent"), at)
+    }
+
+    private func saveLastFuel(_ percent: Double) {
+        let d = UserDefaults.standard
+        d.set(percent, forKey: "lastFuelPercent")
+        d.set(Date(), forKey: "lastFuelAt")
+        // Publish at most once a minute; the reading barely moves and this keeps redraws down.
+        if lastFuel == nil || Date().timeIntervalSince(lastFuel!.at) > 60 || abs(lastFuel!.percent - percent) >= 1 {
+            lastFuel = (percent, Date())
+        }
+    }
     var estimatedRange: Double? { fuelGallons.map { $0 * Self.estimatedMPG } }
     var engineRunning: Bool { (values[.rpm] ?? 0) > 400 }
 
@@ -228,6 +249,7 @@ final class VehicleModel: ObservableObject {
             return
         }
         values[pid] = pid.decode(data)
+        if pid == .fuelLevel, mode == .live, let f = values[pid] { saveLastFuel(f) }
     }
 
     /// Adds distance and engine time since the last cycle; also drives the trail tracker.
